@@ -2,18 +2,25 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    - cron: '0 0 */2 * *'
+    # Se ejecuta 4 veces al día (cada 6 horas: 00:17, 06:17, 12:17 y 18:17 UTC)
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Registrar escritura en la base de datos
+      - name: Escritura en keep_alive
         run: |
-          curl -f -sS -X PATCH "${{ secrets.SUPABASE_URL }}/rest/v1/keep_alive?id=eq.1" \
+          curl -f -sS -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/keep_alive" \
           -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
           -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
           -H "Content-Type: application/json" \
-          -H "Prefer: return=representation" \
-          -d "{\"last_ping\": \"$(date -u +"%Y-%m-%dT%H:%M:%SZ")\"}"
+          -H "Prefer: resolution=merge-duplicates,return=representation" \
+          -d "{\"id\": 1, \"last_ping\": \"$(date -u +"%Y-%m-%dT%H:%M:%SZ")\"}"
+
+      - name: Lectura de verificación
+        run: |
+          curl -f -sS -X GET "${{ secrets.SUPABASE_URL }}/rest/v1/keep_alive?select=id,last_ping&id=eq.1" \
+          -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
